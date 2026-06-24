@@ -11,7 +11,7 @@ export function drawWaterfall(ctx: CanvasRenderingContext2D, motif: SceneMotif, 
 
   ctx.save();
   ctx.filter = "blur(1.2px)";
-  ctx.strokeStyle = `rgba(235, 236, 224, ${0.045 + visual.treble * 0.075})`;
+  ctx.strokeStyle = `rgba(232, 229, 220, ${0.04 + visual.treble * 0.06})`;
   ctx.lineWidth = 0.45 + visual.treble * 0.35;
   for (let i = 0; i < 9; i += 1) {
     const offset = (i - 3) * 4 * motif.scale + seededJitter(motif.seed, i) * 3;
@@ -32,7 +32,7 @@ export function drawWaterfall(ctx: CanvasRenderingContext2D, motif: SceneMotif, 
   }
 
   ctx.filter = "blur(9px)";
-  ctx.fillStyle = `rgba(246, 246, 236, ${0.025 + visual.bass * 0.035})`;
+  ctx.fillStyle = `rgba(245, 243, 236, ${0.02 + visual.bass * 0.028})`;
   for (let i = 0; i < 4; i += 1) {
     const rx = (22 + seededJitter(motif.seed, i + 30) * 46) * motif.scale;
     const ry = (8 + seededJitter(motif.seed, i + 40) * 16) * motif.scale;

@@ -191,7 +191,7 @@ export class CloudFieldLayer implements RenderLayer {
 
     // Course note: natural cloud form comes from many stable blobs, not a single moving ellipse.
     ctx.save();
-    ctx.globalCompositeOperation = cluster.layer === "mountainMist" ? "source-over" : "screen";
+    ctx.globalCompositeOperation = "source-over";
     ctx.filter = `blur(${cluster.blur + config.fogDensity * 6}px)`;
 
     cluster.blobs.forEach((blob, index) => {
@@ -200,7 +200,7 @@ export class CloudFieldLayer implements RenderLayer {
       const blobY = y + blob.offsetY * clusterHeight * 0.62;
       const rx = clusterWidth * blob.radiusX * localPulse;
       const ry = clusterHeight * blob.radiusY * (1.08 - breathe * 0.12);
-      const color = index % 3 === 0 ? "250, 248, 236" : palette.light;
+      const color = index % 3 === 0 ? "245, 243, 236" : index % 3 === 1 ? "232, 229, 220" : "210, 208, 200";
 
       ctx.fillStyle = `rgba(${color}, ${alpha * blob.alpha})`;
       ctx.beginPath();

@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from typing import Any, Literal
@@ -6,11 +7,20 @@ from typing import Any, Literal
 import httpx
 from dotenv import load_dotenv
 
-from .schemas import AgentStyleRequest, AgentStyleResponse, VisualConfig
+from .schemas import AgentStyleRequest, AgentStyleResponse, ScenePatch, VisualConfig
 
 load_dotenv()
 
+logger = logging.getLogger(__name__)
+
 AgentProvider = Literal["dashscope", "ollama"]
+
+FALLBACK_EXPLANATION = (
+    "\u771f\u5b9e Agent \u8c03\u7528\u5931\u8d25\uff0c\u5df2\u4f7f\u7528\u672c\u5730\u89c4\u5219\u515c\u5e95\u3002"
+    "DashScope \u8c03\u7528\u8d85\u65f6\u6216\u5931\u8d25\uff0c"
+    "\u7cfb\u7edf\u5df2\u81ea\u52a8\u4f7f\u7528\u672c\u5730\u89c4\u5219\u751f\u6210\u89c6\u89c9\u53c2\u6570\uff0c"
+    "\u524d\u7aef\u53ef\u7ee7\u7eed\u6e32\u67d3\u3002"
+)
 
 ALLOWED_THEMES = {
     "shan_shui_zen",
@@ -81,17 +91,29 @@ def get_agent_runtime() -> dict[str, str | bool]:
 
 
 async def decide_visual_style(request: AgentStyleRequest) -> AgentStyleResponse:
-    """调用真实 Qwen/Ollama Agent，并把模型输出校验为稳定的响应结构。"""
-    provider = _get_provider()
-    if provider == "dashscope":
-        payload = await _call_dashscope(request)
-    elif provider == "ollama":
-        payload = await _call_ollama(request)
-    else:
-        raise AgentServiceError(f"不支持的 AGENT_PROVIDER：{provider}")
+    """Call the configured provider and fall back to local rules on any failure."""
+    provider = os.getenv("AGENT_PROVIDER", "dashscope").strip().lower()
 
-    return _parse_agent_response(payload)
+    try:
+        runtime_provider = _get_provider()
+        if runtime_provider == "dashscope":
+            payload = await _call_dashscope(request)
+        elif runtime_provider == "ollama":
+            payload = await _call_ollama(request)
+        else:
+            raise AgentServiceError(f"Unsupported AGENT_PROVIDER: {runtime_provider}")
 
+        return _parse_agent_response(payload)
+    except httpx.TimeoutException as error:
+        return _fallback_agent_response(request, provider, "provider timeout", error)
+    except httpx.HTTPError as error:
+        return _fallback_agent_response(request, provider, "provider http error", error)
+    except json.JSONDecodeError as error:
+        return _fallback_agent_response(request, provider, "provider json decode error", error)
+    except ValueError as error:
+        return _fallback_agent_response(request, provider, "provider value error", error)
+    except Exception as error:
+        return _fallback_agent_response(request, provider, "provider unexpected error", error)
 
 def _get_provider() -> AgentProvider:
     provider = os.getenv("AGENT_PROVIDER", "dashscope").strip().lower()
@@ -117,6 +139,20 @@ def _build_messages(request: AgentStyleRequest) -> list[dict[str, str]]:
     ]
 
 
+def _agent_timeout() -> httpx.Timeout:
+    try:
+        read_timeout = float(os.getenv("AGENT_TIMEOUT_SECONDS", "60"))
+    except ValueError:
+        read_timeout = 60.0
+
+    return httpx.Timeout(
+        connect=10.0,
+        read=max(1.0, read_timeout),
+        write=20.0,
+        pool=10.0,
+    )
+
+
 async def _call_dashscope(request: AgentStyleRequest) -> str:
     """通过 DashScope OpenAI 兼容接口调用通义千问模型。"""
     api_key = os.getenv("DASHSCOPE_API_KEY")
@@ -136,7 +172,7 @@ async def _call_dashscope(request: AgentStyleRequest) -> str:
         "response_format": {"type": "json_object"},
     }
 
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with httpx.AsyncClient(timeout=_agent_timeout()) as client:
         response = await client.post(
             f"{base_url}/chat/completions",
             headers={
@@ -146,8 +182,10 @@ async def _call_dashscope(request: AgentStyleRequest) -> str:
             json=body,
         )
 
-    if response.status_code >= 400:
-        raise AgentServiceError(f"DashScope 调用失败：{response.status_code} {response.text}")
+    if response.status_code != 200:
+        preview = response.text[:300]
+        logger.warning("DashScope returned status=%s body=%r", response.status_code, preview)
+        raise AgentServiceError(f"DashScope returned status={response.status_code}: {preview}")
 
     data = response.json()
     return data["choices"][0]["message"]["content"]
@@ -168,11 +206,13 @@ async def _call_ollama(request: AgentStyleRequest) -> str:
         },
     }
 
-    async with httpx.AsyncClient(timeout=60) as client:
+    async with httpx.AsyncClient(timeout=_agent_timeout()) as client:
         response = await client.post(f"{base_url}/api/chat", json=body)
 
-    if response.status_code >= 400:
-        raise AgentServiceError(f"Ollama 调用失败：{response.status_code} {response.text}")
+    if response.status_code != 200:
+        preview = response.text[:300]
+        logger.warning("Ollama returned status=%s body=%r", response.status_code, preview)
+        raise AgentServiceError(f"Ollama returned status={response.status_code}: {preview}")
 
     data = response.json()
     return data["message"]["content"]
@@ -189,15 +229,104 @@ def _parse_agent_response(content: str) -> AgentStyleResponse:
         raw = json.loads(match.group(0))
 
     if "visual_config" not in raw:
-        raise AgentServiceError("模型返回缺少 visual_config")
+        raise AgentServiceError("Model response missing visual_config")
     if "explanation" not in raw:
-        raw["explanation"] = "Agent 已根据当前指令和音频特征调整视觉参数。"
+        raw["explanation"] = "Agent adjusted visual parameters from the current prompt and audio features."
 
     visual_config = _sanitize_visual_config(raw["visual_config"])
+    scene_patch = _sanitize_scene_patch(raw.get("scene_patch", raw.get("scenePatch", {})))
     return AgentStyleResponse(
         visual_config=VisualConfig(**visual_config),
         explanation=str(raw["explanation"]),
+        scene_patch=ScenePatch(**scene_patch),
     )
+
+
+def _fallback_agent_response(
+    request: AgentStyleRequest,
+    provider: str,
+    reason: str,
+    error: BaseException,
+) -> AgentStyleResponse:
+    logger.warning(
+        "Agent fallback activated provider=%s reason=%s error_type=%s error=%s",
+        provider,
+        reason,
+        type(error).__name__,
+        error,
+        exc_info=True,
+    )
+
+    features = request.audio_features
+    theme = request.current_theme if request.current_theme in ALLOWED_THEMES else "shan_shui_zen"
+    volume = features.volume
+    bass = features.bass
+    mid = features.mid
+    treble = features.treble
+
+    config = _sanitize_visual_config(
+        {
+            "theme": theme,
+            "inkDensity": 0.34 + bass * 0.24 + volume * 0.12,
+            "diffusionSpeed": 0.22 + volume * 0.18 + treble * 0.1,
+            "waveAmplitude": 0.42 + treble * 0.28 + volume * 0.1,
+            "mountainAmplitude": 0.32 + mid * 0.32,
+            "fogDensity": 0.48 + volume * 0.24 + mid * 0.16,
+            "blankRatio": 0.48 + (1 - volume) * 0.18,
+            "strokeSpeed": 0.22 + volume * 0.26 + treble * 0.12,
+            "mainElements": _fallback_main_elements(theme),
+        }
+    )
+
+    return AgentStyleResponse(
+        visual_config=VisualConfig(**config),
+        explanation=FALLBACK_EXPLANATION,
+        scene_patch=ScenePatch(**_fallback_scene_patch(request.user_prompt)),
+    )
+
+
+def _fallback_main_elements(theme: str) -> list[str]:
+    if theme == "jiangnan_rain":
+        return ["rain", "mist", "water", "bridge"]
+    if theme == "pomo_shanhe":
+        return ["mountain", "ink_splash", "river", "cliff"]
+    if theme == "xianxia_cloud":
+        return ["cloud", "mist", "water", "light"]
+    return ["mountain", "mist", "water", "boat"]
+
+
+def _fallback_scene_patch(prompt: str) -> dict[str, list[str]]:
+    text = prompt.lower()
+    add: list[str] = []
+    weaken: list[str] = []
+    strengthen: list[str] = []
+    if "bird" in text or "鸟" in prompt:
+        add.append("birdGroup")
+    if "cloud" in text or "mist" in text or "云" in prompt or "雾" in prompt:
+        add.append("cloudMist")
+        strengthen.append("mist")
+    if "water" in text or "水" in prompt:
+        add.append("localRipple")
+        strengthen.append("waterRipple")
+    if "弱化" in prompt or "soft" in text:
+        weaken.append("inkSplash")
+    return {
+        "addMotifs": list(dict.fromkeys(add)),
+        "removeMotifs": [],
+        "weaken": list(dict.fromkeys(weaken)),
+        "strengthen": list(dict.fromkeys(strengthen)),
+    }
+
+
+def _sanitize_scene_patch(value: Any) -> dict[str, list[str]]:
+    if not isinstance(value, dict):
+        value = {}
+    return {
+        "addMotifs": [str(item) for item in value.get("addMotifs", value.get("add_motifs", []))[:8]],
+        "removeMotifs": [str(item) for item in value.get("removeMotifs", value.get("remove_motifs", []))[:8]],
+        "weaken": [str(item) for item in value.get("weaken", [])[:8]],
+        "strengthen": [str(item) for item in value.get("strengthen", [])[:8]],
+    }
 
 
 def _sanitize_visual_config(config: dict[str, Any]) -> dict[str, Any]:

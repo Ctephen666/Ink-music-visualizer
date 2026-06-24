@@ -6,7 +6,7 @@ export function drawMoonGlow(ctx: CanvasRenderingContext2D, motif: SceneMotif, v
   const radius = 34 * motif.scale;
   ctx.save();
   ctx.filter = "blur(8px)";
-  ctx.fillStyle = `rgba(245, 238, 205, ${0.06 + visual.stillness * 0.14})`;
+  ctx.fillStyle = `rgba(245, 243, 236, ${0.035 + visual.stillness * 0.09})`;
   ctx.beginPath();
   ctx.arc(motif.x, motif.y, radius, 0, Math.PI * 2);
   ctx.fill();

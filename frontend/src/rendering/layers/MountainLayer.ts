@@ -427,7 +427,7 @@ export class MountainLayer implements RenderLayer {
 
     ctx.save();
     ctx.filter = "blur(11px)";
-    ctx.fillStyle = `rgba(250, 248, 236, ${alpha})`;
+    ctx.fillStyle = `rgba(232, 229, 220, ${alpha})`;
     ctx.beginPath();
     ctx.ellipse((p0.x + p1.x) / 2, mistY, Math.abs(p1.x - p0.x) * 0.48, height * 0.027, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -451,9 +451,9 @@ export class MountainLayer implements RenderLayer {
       const drift = ((elapsedTime * (0.0038 + band.state.edgeFlow * 0.00035) + index * 170) % (width + 260)) - 130;
       const alpha = (0.028 + (visualState?.atmosphere ?? 0.3) * 0.042) * band.state.mistCover * band.scale;
       const gradient = ctx.createLinearGradient(drift - 180, y, drift + width * 0.48, y);
-      gradient.addColorStop(0, "rgba(250, 248, 236, 0)");
-      gradient.addColorStop(0.46, `rgba(250, 248, 236, ${alpha})`);
-      gradient.addColorStop(1, "rgba(250, 248, 236, 0)");
+      gradient.addColorStop(0, "rgba(232, 229, 220, 0)");
+      gradient.addColorStop(0.46, `rgba(210, 208, 200, ${alpha})`);
+      gradient.addColorStop(1, "rgba(232, 229, 220, 0)");
 
       ctx.fillStyle = gradient;
       ctx.beginPath();

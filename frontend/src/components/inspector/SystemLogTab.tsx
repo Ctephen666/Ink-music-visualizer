@@ -4,11 +4,12 @@ interface SystemLogTabProps {
   logs: SystemLog[];
 }
 
-const TYPE_LABELS = {
+const TYPE_LABELS: Record<SystemLog["type"], string> = {
   info: "信息",
-  success: "完成",
+  success: "成功",
   warning: "警告",
   agent: "Agent",
+  error: "错误",
 };
 
 export function SystemLogTab({ logs }: SystemLogTabProps) {

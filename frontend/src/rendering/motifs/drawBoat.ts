@@ -39,8 +39,8 @@ export function drawBoat(ctx: CanvasRenderingContext2D, motif: SceneMotif, visua
   ctx.stroke();
 
   const fog = ctx.createRadialGradient(0, 0, 8, 0, 0, 74);
-  fog.addColorStop(0, "rgba(248, 248, 238, 0.1)");
-  fog.addColorStop(1, "rgba(248, 248, 238, 0)");
+  fog.addColorStop(0, "rgba(232, 229, 220, 0.07)");
+  fog.addColorStop(1, "rgba(232, 229, 220, 0)");
   ctx.fillStyle = fog;
   ctx.fillRect(-82, -44, 164, 86);
   ctx.restore();

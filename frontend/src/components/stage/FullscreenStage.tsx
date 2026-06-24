@@ -40,7 +40,7 @@ export function FullscreenStage({
     <main className="fixed inset-0 z-50 bg-ink-950 p-4">
       <div className="relative h-full overflow-hidden rounded-md border border-ink-300/15 bg-ink-100 shadow-ink">
         <InkCanvas features={features} visualConfig={visualConfig} isPlaying={isPlaying} />
-        <div className="absolute left-5 top-5 rounded-md border border-black/10 bg-ink-50/55 px-4 py-2 text-xs text-ink-800 backdrop-blur-sm">
+        <div className="absolute left-5 top-5 rounded-md border border-black/10 bg-ink-50/55 px-4 py-2 text-xs text-ink-700 backdrop-blur-sm">
           <div className="font-medium">{getPresetLabel(visualConfig.theme)}</div>
           <div className="mt-0.5 text-[11px] text-ink-700/75">{sceneType}</div>
         </div>
@@ -49,7 +49,7 @@ export function FullscreenStage({
           onClick={onExit}
           className="absolute right-5 top-5 rounded-md border border-black/10 bg-ink-50/65 px-3 py-2 text-xs text-ink-900 backdrop-blur-sm transition hover:bg-ink-50"
         >
-          退出展示
+          Exit
         </button>
         <PlaybackBar
           audioUrl={audioUrl}

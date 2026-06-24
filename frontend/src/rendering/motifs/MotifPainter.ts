@@ -100,7 +100,7 @@ function drawCloud(ctx: CanvasRenderingContext2D, motif: SceneMotif, palette: In
     ctx.beginPath();
     ctx.moveTo(-60 * s, y);
     ctx.bezierCurveTo(-26 * s, y - 18 * s, 22 * s, y + 18 * s, 68 * s, y - 4 * s);
-    ctx.strokeStyle = `rgba(250, 250, 240, ${motif.alpha * (0.055 + i * 0.012)})`;
+    ctx.strokeStyle = `rgba(232, 229, 220, ${motif.alpha * (0.045 + i * 0.01)})`;
     ctx.lineWidth = (14 + i * 4) * s;
     ctx.stroke();
   }

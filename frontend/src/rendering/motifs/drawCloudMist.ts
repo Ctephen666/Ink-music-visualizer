@@ -20,7 +20,8 @@ export function drawCloudMist(ctx: CanvasRenderingContext2D, motif: SceneMotif, 
     const rx = (38 + seededJitter(motif.seed, i + 40) * (isHeavy ? 96 : 74)) * s * pulse;
     const ry = (9 + seededJitter(motif.seed, i + 60) * (isHeavy ? 24 : 18)) * s * (1.08 - pulse * 0.05);
 
-    ctx.fillStyle = `rgba(${i % 3 === 0 ? "250, 248, 236" : palette.light}, ${baseAlpha * (0.55 + seededJitter(motif.seed, i + 80) * 0.45)})`;
+    const color = i % 3 === 0 ? "245, 243, 236" : i % 3 === 1 ? "232, 229, 220" : "210, 208, 200";
+    ctx.fillStyle = `rgba(${color}, ${baseAlpha * (0.55 + seededJitter(motif.seed, i + 80) * 0.45)})`;
     ctx.beginPath();
     ctx.ellipse(x, y, rx, ry, (seededJitter(motif.seed, i + 100) - 0.5) * 0.12, 0, Math.PI * 2);
     ctx.fill();

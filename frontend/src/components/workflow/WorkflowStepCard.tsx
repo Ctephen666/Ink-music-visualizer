@@ -7,10 +7,11 @@ interface WorkflowStepCardProps {
   onClick: () => void;
 }
 
-const STATUS_LABELS = {
-  pending: "等待",
+const STATUS_LABELS: Record<WorkflowStepState["status"], string> = {
+  pending: "待处理",
   active: "进行中",
-  done: "完成",
+  done: "已完成",
+  error: "错误",
 };
 
 export function WorkflowStepCard({ step, index, active, onClick }: WorkflowStepCardProps) {
@@ -19,9 +20,7 @@ export function WorkflowStepCard({ step, index, active, onClick }: WorkflowStepC
       type="button"
       onClick={onClick}
       className={`w-full rounded-md border p-3 text-left transition ${
-        active
-          ? "border-celadon-200/50 bg-ink-50/10"
-          : "border-ink-300/10 bg-black/18 hover:border-ink-100/25 hover:bg-ink-50/5"
+        active ? "border-celadon-200/50 bg-ink-50/10" : "border-ink-300/10 bg-black/18 hover:border-ink-100/25 hover:bg-ink-50/5"
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -32,7 +31,9 @@ export function WorkflowStepCard({ step, index, active, onClick }: WorkflowStepC
                 ? "border-celadon-200/55 bg-celadon-600/25 text-celadon-200"
                 : step.status === "active"
                   ? "border-ink-50/55 bg-ink-50 text-ink-950"
-                  : "border-ink-300/20 text-ink-300"
+                  : step.status === "error"
+                    ? "border-amber-200/40 bg-amber-950/20 text-amber-100"
+                    : "border-ink-300/20 text-ink-300"
             }`}
           >
             {index + 1}

@@ -15,7 +15,8 @@ export function drawCloud(ctx: CanvasRenderingContext2D, motif: SceneMotif, visu
     const jy = (seededJitter(motif.seed, i + 20) - 0.5) * 42 * s;
     const rx = (42 + seededJitter(motif.seed, i + 40) * 95) * s * pulse;
     const ry = (10 + seededJitter(motif.seed, i + 60) * 24) * s;
-    ctx.fillStyle = `rgba(${i % 3 === 0 ? "250, 248, 236" : palette.light}, ${alpha * (0.5 + seededJitter(motif.seed, i + 80) * 0.5)})`;
+    const color = i % 3 === 0 ? "245, 243, 236" : i % 3 === 1 ? "232, 229, 220" : "210, 208, 200";
+    ctx.fillStyle = `rgba(${color}, ${alpha * (0.5 + seededJitter(motif.seed, i + 80) * 0.5)})`;
     ctx.beginPath();
     ctx.ellipse(motif.x + jx, motif.y + jy, rx, ry, (seededJitter(motif.seed, i + 100) - 0.5) * 0.1, 0, Math.PI * 2);
     ctx.fill();

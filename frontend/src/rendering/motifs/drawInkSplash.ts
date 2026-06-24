@@ -9,7 +9,7 @@ export function drawInkSplash(ctx: CanvasRenderingContext2D, motif: SceneMotif, 
 
   ctx.save();
   ctx.filter = "blur(6px)";
-  ctx.fillStyle = `rgba(30, 36, 30, ${0.018 + visual.heaviness * 0.055})`;
+  ctx.fillStyle = `rgba(30, 31, 29, ${0.018 + visual.heaviness * 0.055})`;
   for (let i = 0; i < 8; i += 1) {
     const angle = seededJitter(motif.seed, i) * Math.PI * 2;
     const distance = seededJitter(motif.seed, i + 30) * baseRadius * 0.9;

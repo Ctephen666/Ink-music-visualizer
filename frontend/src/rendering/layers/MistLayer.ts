@@ -7,7 +7,7 @@ export class MistLayer implements RenderLayer {
     const bands = 8;
 
     ctx.save();
-    ctx.globalCompositeOperation = "screen";
+    ctx.globalCompositeOperation = "source-over";
     ctx.filter = "blur(10px)";
     ctx.lineCap = "round";
 
@@ -27,7 +27,7 @@ export class MistLayer implements RenderLayer {
         drift + width + 160,
         y + Math.sin(elapsedTime * 0.0008 + band) * 18,
       );
-      ctx.strokeStyle = `rgba(250, 250, 240, ${alpha})`;
+      ctx.strokeStyle = `rgba(232, 229, 220, ${alpha})`;
       ctx.lineWidth = 18 + config.fogDensity * 34 + band * 1.2;
       ctx.stroke();
     }

@@ -32,7 +32,7 @@ export function AudioUploader({ fileName, onAudioSelected, onStatusChange }: Aud
   return (
     <section className="space-y-3">
       <div>
-        <p className="text-xs uppercase tracking-[0.2em] text-celadon-200/70">Audio Source</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-celadon-200/70">音频来源</p>
         <h2 className="font-serif text-lg text-ink-50">音频输入</h2>
       </div>
 

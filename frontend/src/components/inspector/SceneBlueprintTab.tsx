@@ -1,64 +1,49 @@
-import type { SceneBlueprint } from "../../rendering/scene/SceneBlueprint";
-
 interface SceneBlueprintTabProps {
-  blueprint: SceneBlueprint | null;
+  blueprint: unknown;
+  loading: boolean;
+  onGenerate: () => void;
 }
 
-const SCENE_LABELS: Record<string, string> = {
-  mountain_waterfall_river: "高山瀑布入河",
-  jiangnan_rain_boat: "江南烟雨行舟",
-  zen_mountain_lake: "禅意远山湖面",
-  xianxia_cloud_peak: "仙侠云海高峰",
-  pomo_mountain_valley: "泼墨重山峡谷",
-};
-
-export function SceneBlueprintTab({ blueprint }: SceneBlueprintTabProps) {
-  if (!blueprint) {
-    return (
-      <div className="rounded-md border border-ink-300/12 bg-black/18 p-4 text-sm text-ink-300">
-        等待场景生成。
-      </div>
-    );
-  }
-
-  const anchors = blueprint.anchors;
+export function SceneBlueprintTab({ blueprint, loading, onGenerate }: SceneBlueprintTabProps) {
+  const data = (blueprint ?? null) as Record<string, any> | null;
+  const anchors = data?.anchors ?? {};
+  const sceneType = data?.sceneType ?? "未生成";
+  const sceneName = data?.sceneName ?? sceneType;
+  const mood = typeof data?.mood === "string" ? data.mood : JSON.stringify(data?.mood ?? {}, null, 2);
 
   return (
     <div className="space-y-4">
       <section className="rounded-md border border-ink-300/12 bg-black/18 p-4">
-        <div className="text-xs uppercase tracking-[0.2em] text-celadon-200/70">Scene Blueprint</div>
-        <h3 className="mt-2 font-serif text-xl text-ink-50">{SCENE_LABELS[blueprint.sceneType] ?? blueprint.sceneType}</h3>
-        <p className="mt-2 text-sm leading-6 text-ink-300">{blueprint.mood}</p>
+        <div className="text-xs uppercase tracking-[0.2em] text-celadon-200/70">场景蓝图</div>
+        <h3 className="mt-2 font-serif text-xl text-ink-50">{sceneName}</h3>
+        <p className="mt-2 text-sm leading-6 text-ink-300">{mood}</p>
+        <button
+          type="button"
+          onClick={onGenerate}
+          disabled={loading}
+          className="mt-3 w-full rounded-md border border-celadon-200/45 bg-ink-50 px-4 py-2 text-sm text-ink-950 disabled:opacity-60"
+        >
+          {loading ? "生成中..." : "生成蓝图"}
+        </button>
       </section>
 
-      <section className="grid grid-cols-2 gap-2">
-        <Metric label="山体锚点" value={anchors.mountains.length} />
-        <Metric label="水域区域" value={anchors.waterZones.length} />
-        <Metric label="云雾区域" value={anchors.cloudZones.length} />
-        <Metric label="舟行路线" value={anchors.boatRoutes.length} />
-      </section>
+      {data && (
+        <>
+          <section className="grid grid-cols-2 gap-2">
+            <Metric label="山脉数" value={(anchors.mountainZones ?? anchors.mountains ?? []).length} />
+            <Metric label="水域" value={(anchors.waterZones ?? []).length} />
+            <Metric label="云区" value={(anchors.cloudZones ?? []).length} />
+            <Metric label="船道" value={(anchors.boatRoutes ?? []).length} />
+          </section>
 
-      <section className="rounded-md border border-ink-300/12 bg-black/18 p-4">
-        <h3 className="text-sm font-medium text-ink-50">结构树</h3>
-        <div className="mt-3 space-y-1.5 font-mono text-xs leading-5 text-ink-200">
-          <div>Scene</div>
-          <div className="pl-4">├─ Mountain: {anchors.mountains.map((item) => item.id).join(", ")}</div>
-          <div className="pl-4">├─ River: {anchors.riverPath.length} path points</div>
-          <div className="pl-4">├─ Cloud: {anchors.cloudZones.length} zones</div>
-          <div className="pl-4">├─ Boat: {anchors.boatRoutes.length} route</div>
-          <div className="pl-4">└─ Bird: {anchors.birdRoutes.length} route</div>
-        </div>
-      </section>
-
-      <section className="rounded-md border border-ink-300/12 bg-black/18 p-4">
-        <h3 className="text-sm font-medium text-ink-50">物理关系</h3>
-        <ul className="mt-3 space-y-2 text-xs leading-5 text-ink-300">
-          <li>瀑布：{anchors.waterfall ? `${anchors.waterfall.source.x.toFixed(2)}, ${anchors.waterfall.source.y.toFixed(2)} → ${anchors.waterfall.mouth.x.toFixed(2)}, ${anchors.waterfall.mouth.y.toFixed(2)}` : "当前模板无瀑布"}</li>
-          <li>船：沿 waterZone / riverPath 的 boatRoutes 移动</li>
-          <li>鸟：沿 birdRoutes 或 cloudZones 附近飞行</li>
-          <li>林影：限制在 forestZones 或 shoreZones</li>
-        </ul>
-      </section>
+          <section className="rounded-md border border-ink-300/12 bg-black/18 p-4">
+            <h3 className="text-sm font-medium text-ink-50">结构</h3>
+            <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-ink-950/70 p-3 text-xs leading-5 text-celadon-200">
+              {JSON.stringify({ sceneType, composition: data.composition, anchors }, null, 2)}
+            </pre>
+          </section>
+        </>
+      )}
     </div>
   );
 }

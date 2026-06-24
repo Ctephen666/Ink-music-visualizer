@@ -1,0 +1,9 @@
+backend/.env
+backend/.venv/
+.env
+node_modules/
+dist/
+frontend/dist/
+**/__pycache__/
+*.pyc
+backend/app/storage/projects/*.json

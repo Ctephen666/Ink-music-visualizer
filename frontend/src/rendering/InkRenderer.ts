@@ -7,7 +7,7 @@ import { getThemePalette, type CanvasSize, type RenderContext, type RenderLayer 
 import { drawIrregularInkBlob } from "./effects/brush";
 import { clamp01 } from "./effects/easing";
 import { hashNoise } from "./effects/noise";
-import { CloudFieldLayer } from "./layers/CloudFieldLayer";
+import { CloudFieldLayer } from "./layers/CloudFieldSystem";
 import { drawMotifs } from "./layers/MotifLayer";
 import { MountainLayer } from "./layers/MountainLayer";
 import { PaperLayer } from "./layers/PaperLayer";
@@ -280,7 +280,7 @@ export class InkRenderer {
   ) {
     const speed = (isPlaying ? 1 : 0.32) * state.flowSpeed;
     ctx.save();
-    ctx.globalCompositeOperation = "screen";
+    ctx.globalCompositeOperation = "source-over";
     ctx.filter = "blur(12px)";
     ctx.lineCap = "round";
 
@@ -300,7 +300,7 @@ export class InkRenderer {
         drift + width + 160,
         y + Math.sin(elapsedTime * 0.0007 + band) * 16,
       );
-      ctx.strokeStyle = `rgba(250, 250, 240, ${alpha})`;
+      ctx.strokeStyle = `rgba(232, 229, 220, ${alpha})`;
       ctx.lineWidth = 16 + config.fogDensity * 32;
       ctx.stroke();
     }
@@ -321,8 +321,8 @@ export class InkRenderer {
         height * 0.23,
         width * 0.25,
       );
-      gradient.addColorStop(0, "rgba(246, 239, 210, 0.16)");
-      gradient.addColorStop(1, "rgba(246, 239, 210, 0)");
+      gradient.addColorStop(0, "rgba(245, 243, 236, 0.08)");
+      gradient.addColorStop(1, "rgba(245, 243, 236, 0)");
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, width, height);
     }

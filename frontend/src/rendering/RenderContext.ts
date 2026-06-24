@@ -78,9 +78,9 @@ export function getThemePalette(theme: VisualConfig["theme"]): InkPalette {
 
   return {
     dark: "30, 31, 29",
-    mid: "72, 73, 68",
-    light: "130, 130, 120",
-    accent: "92, 94, 86",
+    mid: "72, 73, 70",
+    light: "160, 162, 156",
+    accent: "110, 114, 110",
     paper: "#e7dec9",
   };
 }
